@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schemify AI — Your Report</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="r-navbar" role="navigation">
+    <div class="r-nav-brand">
+        <div class="r-nav-dot">S</div>
+        Schemify AI
+    </div>
+    <div class="r-nav-actions">
+        <span id="r-nav-name" style="font-size:.8rem;color:var(--text2);font-weight:500"></span>
+        <button class="r-btn" onclick="window.print()">Print Report</button>
+        <button class="r-btn primary" onclick="window.location.href='index.html'">← New Search</button>
+        <button class="r-btn" onclick="handleLogout()">Sign Out</button>
+    </div>
+</nav>
+
+<div class="result-container" id="app">
+    <div style="text-align:center;padding:120px 20px;color:var(--text2)">
+        <div style="width:44px;height:44px;border-radius:50%;border:3px solid var(--border2);border-top-color:var(--teal);animation:spin .8s linear infinite;margin:0 auto 16px;box-shadow:0 0 16px rgba(20,184,166,.2)"></div>
+        <div style="font-size:.9rem;font-weight:500">Loading your report...</div>
+    </div>
+</div>
+
+<script>
+// Auth guard
+(function(){
+    const session = localStorage.getItem('schemify_session');
+    if (!session) { window.location.href = 'login.html'; return; }
+    const user = JSON.parse(session);
+    const el = document.getElementById('r-nav-name');
+    if (el) el.textContent = user.name || user.email;
+})();
+
+function handleLogout() {
+    localStorage.removeItem('schemify_session');
+    window.location.href = 'login.html';
+}
+
+function switchTab(name, btn) {
+    document.querySelectorAll(".tab-content").forEach(t => t.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("tab-" + name).classList.add("active");
+    btn.classList.add("active");
+}
+function toggleCard(el) { el.classList.toggle("open"); }
+
+function buildDonut(eligible, total) {
+    if (!total) return '<p style="color:var(--text2);font-size:.86rem">No data available</p>';
+    const r = 50, cx = 64, cy = 64, stroke = 12, circ = 2 * Math.PI * r;
+    const segs = [
+        { val: eligible,       color: "#22C55E" },
+        { val: total-eligible, color: "#EF4444" }
+    ].filter(s => s.val > 0);
+    let offset = 0;
+    const paths = segs.map(s => {
+        const len = (s.val / total) * circ;
+        const p = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${s.color}"
+            stroke-width="${stroke}" stroke-dasharray="${len} ${circ-len}"
+            stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})"/>`;
+        offset += len; return p;
+    });
+    return `<svg width="128" height="128" viewBox="0 0 128 128">
+        <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#1E2D45" stroke-width="${stroke}"/>
+        ${paths.join("")}
+        <text x="${cx}" y="${cy-5}" text-anchor="middle" fill="#E2E8F0" font-size="17" font-weight="800" font-family="Inter">${eligible}</text>
+        <text x="${cx}" y="${cy+13}" text-anchor="middle" fill="#64748B" font-size="10" font-family="Inter">of ${total}</text>
+    </svg>`;
+}
+
+function buildGauge(val, color) {
+    const r = 50, stroke = 10, circ = Math.PI * r;
+    const fill = Math.min((val / 100) * circ, circ);
+    return `<svg class="gauge-svg" width="128" height="72" viewBox="0 0 128 72">
+        <path d="M12,65 A50,50 0 0,1 116,65" fill="none" stroke="#1E2D45" stroke-width="${stroke}" stroke-linecap="round"/>
+        <path d="M12,65 A50,50 0 0,1 116,65" fill="none" stroke="${color}" stroke-width="${stroke}"
+            stroke-linecap="round" stroke-dasharray="${fill} ${circ}"
+            style="transition:stroke-dasharray 1.2s cubic-bezier(.4,0,.2,1);filter:drop-shadow(0 0 6px ${color}55)"/>
+    </svg>`;
+}
+
+function confColor(p) {
+    return p >= 75 ? "#22C55E" : p >= 50 ? "#F59E0B" : "#EF4444";
+}
+
+window.addEventListener("load", () => {
+    const stored = localStorage.getItem("schemeResult");
+    if (!stored) { window.location.href = "index.html"; return; }
+
+    const { data, profile } = JSON.parse(stored);
+    const schemes     = data.schemes?.schemes || [];
+    const eligibility = data.eligibility?.results || [];
+    const advisor     = data.advisor?.schemes || [];
+    const critic      = data.critic || {};
+
+    const eligibleCount = eligibility.filter(e => e.eligible).length;
+    const notEligCount  = eligibility.length - eligibleCount;
+    const avgConf       = eligibility.length
+        ? Math.round(eligibility.reduce((a,e) => a + e.confidence_score, 0) / eligibility.length) : 0;
+
+    const missingFields = [
+        !profile.name       && "Full Name",
+        !profile.gender     && "Gender",
+        !profile.education  && "Education",
+        !profile.category   && "Category",
+        !profile.marital    && "Marital Status",
+        !profile.dependents && "Dependents",
+    ].filter(Boolean);
+
+    document.getElementById("app").innerHTML = `
+
+    <!-- Profile Banner -->
+    <div class="profile-banner">
+        <div class="profile-av">👤</div>
+        <div style="flex:1;min-width:0">
+            <div class="profile-banner-name">${profile.name || "Your Profile"}</div>
+            <div class="profile-chips">
+                ${profile.age        ? `<span class="chip">Age <b>${profile.age}</b></span>` : ""}
+                ${profile.gender     ? `<span class="chip">Gender <b>${profile.gender}</b></span>` : ""}
+                ${profile.state      ? `<span class="chip">State <b>${profile.state}</b></span>` : ""}
+                ${profile.occupation ? `<span class="chip">Occupation <b>${profile.occupation}</b></span>` : ""}
+                ${profile.income     ? `<span class="chip">Income <b>₹${Number(profile.income).toLocaleString("en-IN")}/yr</b></span>` : ""}
+                ${profile.category   ? `<span class="chip">Category <b>${profile.category}</b></span>` : ""}
+                ${profile.education  ? `<span class="chip">Education <b>${profile.education}</b></span>` : ""}
+                ${profile.marital    ? `<span class="chip">Marital <b>${profile.marital}</b></span>` : ""}
+                ${profile.disability && profile.disability!=="No" ? `<span class="chip"><b>Differently Abled</b></span>` : ""}
+            </div>
+        </div>
+        <div style="text-align:right;flex-shrink:0">
+            <div style="font-size:.7rem;color:var(--muted);margin-bottom:3px;font-weight:500;text-transform:uppercase;letter-spacing:.8px">Generated</div>
+            <div style="font-size:.8rem;color:var(--text2);font-weight:600">${new Date().toLocaleDateString("en-IN",{dateStyle:"medium"})}</div>
+        </div>
+    </div>
+
+    <!-- Stat Strip -->
+    <div class="stat-strip">
+        <div class="stat-card" style="animation-delay:.05s">
+            <div class="stat-icon-wrap si-teal">◎</div>
+            <div><div class="stat-val">${schemes.length}</div><div class="stat-lbl">Schemes Found</div></div>
+        </div>
+        <div class="stat-card" style="animation-delay:.1s">
+            <div class="stat-icon-wrap si-green">✓</div>
+            <div><div class="stat-val">${eligibleCount}</div><div class="stat-lbl">Eligible Schemes</div></div>
+        </div>
+        <div class="stat-card" style="animation-delay:.15s">
+            <div class="stat-icon-wrap si-purple">◈</div>
+            <div><div class="stat-val">${avgConf}%</div><div class="stat-lbl">Avg Confidence</div></div>
+        </div>
+        <div class="stat-card" style="animation-delay:.2s">
+            <div class="stat-icon-wrap si-orange">◆</div>
+            <div><div class="stat-val">${critic.coverage_score ?? "—"}</div><div class="stat-lbl">Coverage Score</div></div>
+        </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tab-bar" role="tablist">
+        <button class="tab-btn active" onclick="switchTab('overview',this)">Overview</button>
+        <button class="tab-btn" onclick="switchTab('schemes',this)">Schemes (${schemes.length})</button>
+        <button class="tab-btn" onclick="switchTab('eligibility',this)">Eligibility</button>
+        <button class="tab-btn" onclick="switchTab('advisor',this)">Benefits &amp; Guide</button>
+        <button class="tab-btn" onclick="switchTab('critic',this)">AI Insights</button>
+    </div>
+
+    <!-- ══ OVERVIEW ══ -->
+    <div id="tab-overview" class="tab-content active">
+        <div class="ov-grid">
+            <div class="card">
+                <div class="card-title"><i class="card-title-icon">◎</i>Eligibility Breakdown</div>
+                <div class="donut-wrap">
+                    ${buildDonut(eligibleCount, eligibility.length)}
+                    <div class="donut-legend">
+                        <div class="legend-item"><div class="legend-dot" style="background:#22C55E"></div>Eligible<span class="legend-val">${eligibleCount}</span></div>
+                        <div class="legend-item"><div class="legend-dot" style="background:#EF4444"></div>Not Eligible<span class="legend-val">${notEligCount}</span></div>
+                        <div class="legend-item"><div class="legend-dot" style="background:#14B8A6"></div>Avg Confidence<span class="legend-val">${avgConf}%</span></div>
+                        <div class="legend-item"><div class="legend-dot" style="background:#818CF8"></div>Total Schemes<span class="legend-val">${schemes.length}</span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="card-title-icon">⚡</i>Quick Stats</div>
+                ${[
+                    ["Schemes Found",    schemes.length,    "#14B8A6"],
+                    ["Eligible",         eligibleCount,     "#22C55E"],
+                    ["Not Eligible",     notEligCount,      "#EF4444"],
+                    ["Avg Confidence",   avgConf+"%",       "#818CF8"],
+                    ["Coverage Score",   (critic.coverage_score??0)+"/100","#F59E0B"],
+                    ["Confidence Score", (critic.confidence_score??0)+"/100","#5EEAD4"],
+                ].map(([l,v,c])=>`
+                <div class="qs-row"><span class="qs-lbl">${l}</span><span class="qs-val" style="color:${c}">${v}</span></div>`).join("")}
+            </div>
+        </div>
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title"><i class="card-title-icon">★</i>Top Eligible Schemes</div>
+                ${eligibility.filter(e=>e.eligible).slice(0,4).map(e=>`
+                <div class="top-scheme-row">
+                    <div class="top-scheme-badge" style="background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2);color:#86EFAC">✓</div>
+                    <div style="flex:1;min-width:0">
+                        <div class="top-scheme-name">${e.scheme_name}</div>
+                        <div class="top-scheme-conf">Confidence: ${e.confidence_score}%</div>
+                    </div>
+                    <div style="width:70px;flex-shrink:0">
+                        <div class="conf-bar"><div class="conf-fill" style="width:${e.confidence_score}%;background:${confColor(e.confidence_score)}"></div></div>
+                    </div>
+                </div>`).join("") || `<p style="color:var(--text2);font-size:.84rem">No eligible schemes.</p>`}
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="card-title-icon">💡</i>AI Suggestions</div>
+                ${(critic.suggestions||[]).slice(0,4).map(s=>`
+                <div class="top-scheme-row" style="align-items:flex-start">
+                    <div class="top-scheme-badge" style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.15);color:#FCD34D;margin-top:2px">→</div>
+                    <div class="top-scheme-conf" style="line-height:1.55">${s}</div>
+                </div>`).join("") || `<p style="color:var(--text2);font-size:.84rem">No suggestions.</p>`}
+            </div>
+        </div>
+    </div>
+
+    <!-- ══ SCHEMES ══ -->
+    <div id="tab-schemes" class="tab-content">
+        <p style="font-size:.84rem;color:var(--text2);margin-bottom:18px">
+            ${schemes.length} scheme(s) matched your profile. Click to expand details.
+        </p>
+        ${schemes.length ? schemes.map((s,i)=>`
+        <div class="scheme-card" id="sc${i}" style="animation-delay:${i*.06}s">
+            <div class="scheme-header" onclick="toggleCard(document.getElementById('sc${i}'))">
+                <div class="scheme-num">${i+1}</div>
+                <div style="flex:1;min-width:0">
+                    <div class="scheme-title">${s.scheme_name}</div>
+                    <div class="scheme-meta">${(s.description||"").slice(0,85)}${(s.description||"").length>85?"...":""}</div>
+                </div>
+                <i class="chevron">▾</i>
+            </div>
+            <div class="scheme-body">
+                <div class="scheme-body-inner">
+                    <p style="font-size:.84rem;color:var(--text2);line-height:1.7;margin-bottom:14px">${s.description}</p>
+                    ${s.url?`<a class="link-btn" href="${s.url}" target="_blank" rel="noopener">↗ Official Portal</a>`:""}
+                </div>
+            </div>
+        </div>`).join("") : `<div class="card"><p style="color:var(--text2)">No schemes found.</p></div>`}
+    </div>
+
+    <!-- ══ ELIGIBILITY ══ -->
+    <div id="tab-eligibility" class="tab-content">
+        <p style="font-size:.84rem;color:var(--text2);margin-bottom:18px">
+            Eligible for <strong style="color:var(--success)">${eligibleCount}</strong> out of <strong style="color:var(--text)">${eligibility.length}</strong> schemes analysed.
+        </p>
+        ${eligibility.length ? eligibility.map((e,i)=>`
+        <div class="elig-row" style="animation-delay:${i*.06}s">
+            <div class="elig-status-icon ${e.eligible?"elig-eligible":"elig-not-eligible"}">${e.eligible?"✓":"✕"}</div>
+            <div style="flex:1;min-width:0">
+                <div class="elig-name">
+                    ${e.scheme_name}
+                    <span class="badge ${e.eligible?"badge-eligible":"badge-not-eligible"}">${e.eligible?"Eligible":"Not Eligible"}</span>
+                </div>
+                <div class="elig-reason">${e.reason}</div>
+                <div class="conf-bar-wrap">
+                    <div class="conf-bar-top">
+                        <span class="conf-bar-lbl">Confidence Score</span>
+                        <span class="conf-bar-pct">${e.confidence_score}%</span>
+                    </div>
+                    <div class="conf-bar"><div class="conf-fill" style="width:${e.confidence_score}%;background:${confColor(e.confidence_score)}"></div></div>
+                </div>
+            </div>
+        </div>`).join("") : `<div class="card"><p style="color:var(--text2)">No eligibility data.</p></div>`}
+    </div>
+
+    <!-- ══ ADVISOR ══ -->
+    <div id="tab-advisor" class="tab-content">
+        <p style="font-size:.84rem;color:var(--text2);margin-bottom:18px">
+            Step-by-step benefits and application guide for each scheme.
+        </p>
+        ${advisor.length ? advisor.map((s,i)=>`
+        <div class="advisor-card" id="adv${i}" style="animation-delay:${i*.06}s">
+            <div class="advisor-header" onclick="toggleCard(document.getElementById('adv${i}'))">
+                <div>
+                    <div class="scheme-title">${s.scheme_name}</div>
+                    <div class="scheme-meta">${(s.benefits||[])[0]||"Click to expand"}</div>
+                </div>
+                <i class="chevron">▾</i>
+            </div>
+            <div class="advisor-body">
+                <div class="advisor-body-inner">
+                    <div class="two-col">
+                        <div>
+                            <div class="section-label">Financial Benefits</div>
+                            ${(s.benefits||[]).map(b=>`<div class="benefit-item"><span class="benefit-check">✓</span><span>${b}</span></div>`).join("")}
+                        </div>
+                        <div>
+                            <div class="section-label">Documents Required</div>
+                            <div style="display:flex;flex-wrap:wrap">
+                                ${(s.documents_required||[]).map(d=>`<span class="doc-tag">📄 ${d}</span>`).join("")}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="section-label" style="margin-bottom:14px">Application Steps</div>
+                    <div class="step-timeline">
+                        ${(s.application_steps||[]).map((a,n)=>`
+                        <div class="step-row">
+                            <div class="step-left">
+                                <div class="step-circle">${n+1}</div>
+                                <div class="step-line"></div>
+                            </div>
+                            <div class="step-text">${a}</div>
+                        </div>`).join("")}
+                    </div>
+                    ${s.portal?`<a class="apply-btn" href="${s.portal}" target="_blank" rel="noopener">↗ Apply Now</a>`:""}
+                </div>
+            </div>
+        </div>`).join("") : `<div class="card"><p style="color:var(--text2)">No advisor data.</p></div>`}
+    </div>
+
+    <!-- ══ AI INSIGHTS ══ -->
+    <div id="tab-critic" class="tab-content">
+        <div class="gauge-row">
+            <div class="gauge-card">
+                ${buildGauge(critic.coverage_score??0,"#14B8A6")}
+                <div class="gauge-num">${critic.coverage_score??'—'}<span style="font-size:1rem;color:var(--text2);font-weight:400">/100</span></div>
+                <div class="gauge-lbl">Coverage Score</div>
+                <div style="margin-top:12px"><div class="conf-bar"><div class="conf-fill" style="width:${critic.coverage_score??0}%;background:#14B8A6;box-shadow:0 0 8px rgba(20,184,166,.4)"></div></div></div>
+            </div>
+            <div class="gauge-card">
+                ${buildGauge(critic.confidence_score??0,"#22C55E")}
+                <div class="gauge-num">${critic.confidence_score??'—'}<span style="font-size:1rem;color:var(--text2);font-weight:400">/100</span></div>
+                <div class="gauge-lbl">Confidence Score</div>
+                <div style="margin-top:12px"><div class="conf-bar"><div class="conf-fill" style="width:${critic.confidence_score??0}%;background:#22C55E;box-shadow:0 0 8px rgba(34,197,94,.4)"></div></div></div>
+            </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:16px">
+            <div class="card">
+                <div class="card-title"><i class="card-title-icon">◈</i>Analysis Summary</div>
+                ${[
+                    ["Schemes Analysed", eligibility.length,  "var(--text)"],
+                    ["Eligible",         eligibleCount,        "#22C55E"],
+                    ["Not Eligible",     notEligCount,         "#EF4444"],
+                    ["Avg Confidence",   avgConf+"%",          "#14B8A6"],
+                ].map(([l,v,c])=>`
+                <div class="qs-row"><span class="qs-lbl">${l}</span><span class="qs-val" style="color:${c}">${v}</span></div>`).join("")}
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="card-title-icon">⚠</i>Missing Information</div>
+                <div style="display:flex;flex-wrap:wrap;gap:0;margin-top:4px">
+                    ${missingFields.map(f=>`<span class="missing-tag">⚠ ${f}</span>`).join("") ||
+                    `<p style="font-size:.82rem;color:var(--success);font-weight:600">✓ Profile is complete</p>`}
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><i class="card-title-icon">💡</i>Improvement Suggestions</div>
+            <div class="sugg-timeline">
+                ${(critic.suggestions||[]).length
+                    ? critic.suggestions.map((s,i)=>`
+                    <div class="sugg-item" style="animation-delay:${i*.07}s">
+                        <div class="sugg-dot"></div>
+                        <div class="sugg-text">${s}</div>
+                    </div>`).join("")
+                    : `<p style="color:var(--text2);font-size:.84rem">No suggestions available.</p>`}
+            </div>
+        </div>
+    </div>
+    `;
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schemify AI — Discover Government Schemes You Qualify For</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Navbar -->
+<nav class="navbar" role="navigation" aria-label="Main navigation">
+    <a class="nav-brand" href="index.html">
+        <img class="brand-logo" src="logo.png" alt="Schemify AI logo">
+        Schemify AI
+    </a>
+    <div id="nav-user" style="display:flex;align-items:center;gap:12px">
+        <div style="display:flex;align-items:center;gap:10px">
+            <div id="nav-avatar" style="width:34px;height:34px;border-radius:99px;background:linear-gradient(135deg,var(--teal),var(--teal2));display:flex;align-items:center;justify-content:center;font-size:.82rem;font-weight:700;color:white"></div>
+            <span id="nav-name" style="font-size:.85rem;font-weight:600;color:var(--text2)"></span>
+        </div>
+        <button onclick="handleLogout()" style="padding:7px 16px;border-radius:8px;border:1px solid var(--border2);background:var(--surface2);color:var(--text2);cursor:pointer;font-size:.8rem;font-weight:500;font-family:Inter,sans-serif;transition:all .2s" onmouseover="this.style.borderColor='var(--danger)';this.style.color='#FCA5A5'" onmouseout="this.style.borderColor='var(--border2)';this.style.color='var(--text2)'">Sign Out</button>
+    </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero-section" aria-label="Hero">
+    <div class="hero-grid-lines"></div>
+    <div class="hero-top">
+        <div class="hero-logo-panel">
+            <img class="hero-logo-large" src="logo.png" alt="Schemify AI logo">
+        </div>
+        <div class="hero-copy-panel">
+            <div class="hero-brand-copy">
+                <div class="hero-brand-name">Schemify AI</div>
+                <div class="hero-brand-tag">Smart government scheme discovery</div>
+            </div>
+            <div class="hero-badge">
+                <span class="hero-badge-dot"></span>
+                Powered by Multi-Agent AI
+            </div>
+            <h1 class="hero-title">
+                Discover Government Schemes<br>
+                <span>You Qualify For Using AI</span>
+            </h1>
+            <p class="hero-subtitle">
+                Enter your profile once. Our AI agents search, verify, and rank every government scheme, scholarship, and subsidy you're eligible for — in seconds.
+            </p>
+        </div>
+    </div>
+    <div style="display:flex;justify-content:center;gap:14px;margin-bottom:48px;animation:fadeUp .6s ease .35s both;position:relative">
+        <button onclick="revealForm()" style="padding:14px 32px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--teal),var(--teal2));color:white;font-size:.96rem;font-weight:700;font-family:Inter,sans-serif;cursor:pointer;transition:all .25s;box-shadow:0 6px 24px rgba(20,184,166,.35);display:flex;align-items:center;gap:10px;" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 10px 32px rgba(20,184,166,.5)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 6px 24px rgba(20,184,166,.35)'">
+            ✦ Find My Schemes
+        </button>
+        <button onclick="revealForm()" style="padding:14px 28px;border-radius:12px;border:1px solid rgba(20,184,166,.3);background:rgba(20,184,166,.07);color:var(--teal3);font-size:.96rem;font-weight:600;font-family:Inter,sans-serif;cursor:pointer;transition:all .25s;" onmouseover="this.style.background='rgba(20,184,166,.12)';this.style.borderColor='var(--teal)'" onmouseout="this.style.background='rgba(20,184,166,.07)';this.style.borderColor='rgba(20,184,166,.3)'">
+            Learn More ↓
+        </button>
+    </div>
+    <div class="hero-stats">
+        <div class="hero-stat"><div class="hero-stat-val">500+</div><div class="hero-stat-lbl">Schemes Covered</div></div>
+        <div class="hero-stat"><div class="hero-stat-val">4 AI</div><div class="hero-stat-lbl">Agents Working</div></div>
+        <div class="hero-stat"><div class="hero-stat-val">100%</div><div class="hero-stat-lbl">Free to Use</div></div>
+    </div>
+</section>
+
+<main class="container" id="form-section" style="display:none;opacity:0;transform:translateY(30px);transition:opacity .6s ease,transform .6s ease">
+    <div class="form-wrapper" role="main">
+
+        <div class="form-header">
+            <div class="form-header-icon">📋</div>
+            <div>
+                <div class="form-header-title">Your Profile</div>
+                <div class="form-header-sub">Fill in your details to discover matching schemes</div>
+            </div>
+        </div>
+
+        <div class="form-body">
+
+            <div class="form-section">
+                <div class="form-section-title">Personal Information</div>
+                <div class="form-grid">
+                    <div class="input-group">
+                        <label for="name">Full Name</label>
+                        <input id="name" type="text" placeholder="e.g. Ravi Kumar" autocomplete="name">
+                    </div>
+                    <div class="input-group">
+                        <label for="age">Age <span class="req">*</span></label>
+                        <input id="age" type="number" placeholder="e.g. 22" min="1" max="120">
+                    </div>
+                    <div class="input-group">
+                        <label for="gender">Gender</label>
+                        <select id="gender">
+                            <option value="">Select Gender</option>
+                            <option>Male</option>
+                            <option>Female</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="state">State <span class="req">*</span></label>
+                        <select id="state">
+                            <option value="">Select State</option>
+                            <optgroup label="States">
+                                <option>Andhra Pradesh</option>
+                                <option>Arunachal Pradesh</option>
+                                <option>Assam</option>
+                                <option>Bihar</option>
+                                <option>Chhattisgarh</option>
+                                <option>Goa</option>
+                                <option>Gujarat</option>
+                                <option>Haryana</option>
+                                <option>Himachal Pradesh</option>
+                                <option>Jharkhand</option>
+                                <option>Karnataka</option>
+                                <option>Kerala</option>
+                                <option>Madhya Pradesh</option>
+                                <option>Maharashtra</option>
+                                <option>Manipur</option>
+                                <option>Meghalaya</option>
+                                <option>Mizoram</option>
+                                <option>Nagaland</option>
+                                <option>Odisha</option>
+                                <option>Punjab</option>
+                                <option>Rajasthan</option>
+                                <option>Sikkim</option>
+                                <option>Tamil Nadu</option>
+                                <option>Telangana</option>
+                                <option>Tripura</option>
+                                <option>Uttar Pradesh</option>
+                                <option>Uttarakhand</option>
+                                <option>West Bengal</option>
+                            </optgroup>
+                            <optgroup label="Union Territories">
+                                <option>Andaman and Nicobar Islands</option>
+                                <option>Chandigarh</option>
+                                <option>Dadra and Nagar Haveli and Daman and Diu</option>
+                                <option>Lakshadweep</option>
+                                <option>Delhi</option>
+                                <option>Puducherry</option>
+                                <option>Ladakh</option>
+                                <option>Jammu and Kashmir</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Professional &amp; Financial</div>
+                <div class="form-grid">
+                    <div class="input-group">
+                        <label for="occupation">Occupation <span class="req">*</span></label>
+                        <select id="occupation">
+                            <option value="">Select Occupation</option>
+                            <option>Student</option>
+                            <option>Farmer</option>
+                            <option>Self Employed</option>
+                            <option>Salaried Employee</option>
+                            <option>Unemployed</option>
+                            <option>Business Owner</option>
+                            <option>Daily Wage Worker</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="income">Annual Income (₹) <span class="req">*</span></label>
+                        <select id="income">
+                            <option value="">Select Income Range</option>
+                            <option value="0-150000">Below ₹1,50,000</option>
+                            <option value="150000-300000">₹1,50,000 - ₹3,00,000</option>
+                            <option value="300000-500000">₹3,00,000 - ₹5,00,000</option>
+                            <option value="500000-750000">₹5,00,000 - ₹7,50,000</option>
+                            <option value="750000-1000000">₹7,50,000 - ₹10,00,000</option>
+                            <option value="1000000-1500000">₹10,00,000 - ₹15,00,000</option>
+                            <option value="1500000-2000000">₹15,00,000 - ₹20,00,000</option>
+                            <option value="2000000-2500000">₹20,00,000 - ₹25,00,000</option>
+                            <option value="2500000+">Above ₹25,00,000</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="education">Education Level</label>
+                        <select id="education">
+                            <option value="">Select Education</option>
+                            <option>Below 10th</option>
+                            <option>10th Pass</option>
+                            <option>12th Pass</option>
+                            <option>Diploma</option>
+                            <option>Graduate</option>
+                            <option>Post Graduate</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="category">Category</label>
+                        <select id="category">
+                            <option value="">Select Category</option>
+                            <option>General</option>
+                            <option>OBC</option>
+                            <option>SC</option>
+                            <option>ST</option>
+                            <option>EWS</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section" style="margin-bottom:0">
+                <div class="form-section-title">Additional Details</div>
+                <div class="form-grid">
+                    <div class="input-group">
+                        <label for="disability">Disability Status</label>
+                        <select id="disability">
+                            <option value="No">No Disability</option>
+                            <option value="Yes">Differently Abled</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="marital">Marital Status</label>
+                        <select id="marital">
+                            <option value="">Select Status</option>
+                            <option>Single</option>
+                            <option>Married</option>
+                            <option>Widowed</option>
+                            <option>Divorced</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label for="dependents">Number of Dependents</label>
+                        <input id="dependents" type="number" placeholder="e.g. 3" min="0">
+                    </div>
+                    <div class="input-group">
+                        <label for="interest">Scheme Interest</label>
+                        <select id="interest">
+                            <option value="">All Schemes</option>
+                            <option>Scholarships</option>
+                            <option>Agricultural Subsidies</option>
+                            <option>Housing Schemes</option>
+                            <option>Health Insurance</option>
+                            <option>Business Loans</option>
+                            <option>Pension Schemes</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <button class="find-btn" onclick="findSchemes()" aria-label="Find eligible schemes">
+                <span class="btn-icon">✦</span>
+                <span class="btn-text">Find My Eligible Schemes</span>
+                <i class="btn-arrow">→</i>
+            </button>
+
+        </div>
+    </div>
+
+    <!-- Progress -->
+    <div id="progress-bar" class="progress-bar" style="display:none" aria-live="polite">
+        <div class="ai-spinner">
+            <div class="spinner-ring"></div>
+            <div class="spinner-text">AI agents are <span>analyzing your profile</span>...</div>
+        </div>
+        <div class="progress-steps">
+            <div class="step" id="step1">Searching Schemes</div>
+            <div class="step" id="step2">Checking Eligibility</div>
+            <div class="step" id="step3">Building Report</div>
+            <div class="step" id="step4">Critic Review</div>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+
+    <div id="error-box" class="error-box" style="display:none" role="alert"></div>
+
+</main>
+
+<script src="script.js"></script>
+<script>
+(function() {
+    const session = localStorage.getItem('schemify_session');
+    if (!session) { window.location.href = 'login.html'; return; }
+    const user = JSON.parse(session);
+    const initials = user.name ? user.name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() : 'U';
+    document.getElementById('nav-avatar').textContent = initials;
+    document.getElementById('nav-name').textContent = user.name || user.email;
+})();
+
+function handleLogout() {
+    localStorage.removeItem('schemify_session');
+    window.location.href = 'login.html';
+}
+
+function revealForm() {
+    // Hide hero so only form is visible
+    document.querySelector('.hero-section').style.display = 'none';
+
+    const form = document.getElementById('form-section');
+    form.style.display = 'block';
+    requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+            form.style.opacity = '1';
+            form.style.transform = 'translateY(0)';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    });
+}
+</script>
+</body>
+</html>
